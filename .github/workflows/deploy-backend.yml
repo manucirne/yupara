@@ -1,0 +1,50 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'cloudformation/04-backend.yaml'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  STACK_NAME: yupara-backend
+  FRONTEND_STACK_NAME: yupara-frontend
+  AUTH_STACK_NAME: yupara-auth
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package Lambda
+        working-directory: backend
+        run: |
+          rm -rf package lambda.zip
+          pip install --requirement requirements.txt --target package
+          cp -r app index.py package/
+          (cd package && zip -r ../lambda.zip .)
+      - name: Deploy CloudFormation
+        run: >-
+          aws cloudformation deploy --stack-name "$STACK_NAME"
+          --template-file cloudformation/04-backend.yaml --region "$AWS_REGION"
+          --parameter-overrides FrontendStackName="$FRONTEND_STACK_NAME" AuthStackName="$AUTH_STACK_NAME"
+          --capabilities CAPABILITY_NAMED_IAM
+      - name: Update Lambda code
+        run: |
+          function_name=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='AdminFunctionName'].OutputValue" --output text)
+          aws lambda update-function-code --function-name "$function_name" --zip-file fileb://backend/lambda.zip
