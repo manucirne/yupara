@@ -3,6 +3,8 @@ Description: Backend administrativo Lambda + HTTP API Gateway protegido por Cogn
 Parameters:
   FrontendStackName: {Type: String}
   AuthStackName: {Type: String}
+  DynamoDbStackName: {Type: String}
+  AdminJwtSecret: {Type: String, NoEcho: true}
 Resources:
   AdminFunctionRole:
     Type: AWS::IAM::Role
@@ -34,6 +36,13 @@ Resources:
               - Effect: Allow
                 Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*'
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan]
+                Resource:
+                  - {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableArn'}
+                  - !Sub
+                    - '${TableArn}/index/*'
+                    - {TableArn: {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableArn'}}
   AdminFunction:
     Type: AWS::Lambda::Function
     Properties:
@@ -47,6 +56,9 @@ Resources:
         Variables:
           BUCKET_NAME: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketName'}
           DISTRIBUTION_ID: {Fn::ImportValue: !Sub '${FrontendStackName}-DistributionId'}
+          TABLE_NAME: {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableName'}
+          USE_LOCAL_DYNAMODB: 'false'
+          ADMIN_JWT_SECRET: !Ref AdminJwtSecret
       Code:
         ZipFile: |
           def handler(event, context):

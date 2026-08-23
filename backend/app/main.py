@@ -1,12 +1,5 @@
-from fastapi import FastAPI
 from mangum import Mangum
 
-app = FastAPI()
-
-
-@app.get('/health')
-def health() -> dict[str, str]:
-    return {'status': 'ok'}
-
+from app.routes import app
 
 handler = Mangum(app)
