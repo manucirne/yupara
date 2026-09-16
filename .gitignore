@@ -16,7 +16,11 @@ backend/.mypy_cache/
 backend/package/
 backend/lambda.zip
 backend/.data/
-backend/uploads/
+
+# Mídia enviada pelo admin em desenvolvimento. O conteúdo padrão do template
+# (frontend/public/media) é versionado; descomente a linha abaixo se preferir
+# manter a mídia fora do repositório.
+# frontend/public/media/
 
 # Local environment and secrets
 .env

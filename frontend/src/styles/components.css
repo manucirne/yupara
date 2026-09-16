@@ -1,0 +1,287 @@
+/* Components added for media, video and the dropdown menu. */
+
+/* --- Header dropdowns --------------------------------------------------- */
+
+.nav-entry { position: relative; }
+.nav-entry-head { align-items: center; display: flex; gap: 4px; }
+
+.nav-caret {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  opacity: .7;
+  padding: 4px;
+  transition: transform .2s, opacity .2s;
+}
+.nav-caret:hover { opacity: 1; }
+.nav-entry.is-open .nav-caret { transform: rotate(180deg); opacity: 1; }
+
+.nav-panel {
+  background: var(--forest-deep);
+  border-radius: 12px;
+  box-shadow: 0 18px 38px rgba(11, 33, 29, .32);
+  left: -14px;
+  list-style: none;
+  margin: 0;
+  min-width: 230px;
+  padding: 10px 0;
+  position: absolute;
+  top: calc(100% + 14px);
+  z-index: 5;
+}
+.nav-panel::before { content: ''; height: 18px; left: 0; position: absolute; right: 0; top: -18px; }
+.nav-panel a { display: block; font-size: 13px; opacity: .85; padding: 9px 18px; transition: background .15s, opacity .15s; }
+.nav-panel a:hover, .nav-panel a:focus-visible { background: rgba(255, 255, 255, .08); opacity: 1; }
+.nav-panel em { color: var(--gold); font-style: normal; }
+.nav-panel-more { border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 8px; padding-top: 6px; }
+.nav-panel-more a { color: var(--gold); font-size: 12px; }
+
+@media (max-width: 760px) {
+  .nav-entry { width: 100%; }
+  .nav-panel {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 10px 0 4px 14px;
+    min-width: 0;
+    padding: 0 0 0 12px;
+    position: static;
+    border-left: 1px solid rgba(255, 255, 255, .2);
+  }
+  .nav-panel a { font-size: 15px; padding: 7px 0; }
+  .nav-caret { font-size: 16px; padding: 8px; }
+}
+
+/* --- Media rendering ---------------------------------------------------- */
+
+.experience-image { overflow: hidden; }
+.experience-image img,
+.experience-image video { display: block; height: 100%; object-fit: cover; width: 100%; }
+
+.gallery-item picture + figcaption { pointer-events: none; }
+.gallery-item video { display: block; height: 100%; object-fit: cover; width: 100%; }
+.gallery-page { padding-top: 160px; }
+
+.story-photo { margin-top: 40px; }
+.story-photo img { border-radius: 18px; display: block; width: 100%; }
+
+/* Click-to-play cover for YouTube/Vimeo. */
+.lite-embed {
+  align-items: center;
+  background-color: var(--forest-deep);
+  background-position: center;
+  background-size: cover;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  min-height: 220px;
+  padding: 0;
+  width: 100%;
+}
+.lite-embed-play {
+  align-items: center;
+  background: rgba(255, 255, 255, .92);
+  border-radius: 999px;
+  color: var(--forest);
+  display: flex;
+  font-size: 22px;
+  height: 64px;
+  justify-content: center;
+  padding-left: 4px;
+  transition: transform .2s;
+  width: 64px;
+}
+.lite-embed:hover .lite-embed-play { transform: scale(1.08); }
+
+/* --- Carousel ----------------------------------------------------------- */
+
+.carousel { position: relative; }
+.carousel-track {
+  display: grid;
+  gap: 18px;
+  grid-auto-columns: calc((100% - 2 * 18px) / 3);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 10px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.carousel-slide {
+  aspect-ratio: 5 / 4;
+  background: var(--sand);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  margin: 0;
+  overflow: hidden;
+  position: relative;
+  scroll-snap-align: start;
+}
+.carousel-slide img,
+.carousel-slide video,
+.carousel-slide iframe,
+.carousel-slide .lite-embed { border: 0; display: block; height: 100%; object-fit: cover; width: 100%; }
+.carousel-slide figcaption {
+  background: linear-gradient(transparent, rgba(12, 49, 38, .85));
+  bottom: 0;
+  color: #fff;
+  font-size: 12px;
+  left: 0;
+  padding: 34px 16px 14px;
+  position: absolute;
+  right: 0;
+}
+.carousel-single .carousel-slide { aspect-ratio: 16 / 9; }
+
+.carousel-nav {
+  align-items: center;
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--forest);
+  cursor: pointer;
+  display: flex;
+  font-size: 22px;
+  height: 44px;
+  justify-content: center;
+  position: absolute;
+  top: calc(50% - 32px);
+  width: 44px;
+}
+.carousel-nav:disabled { opacity: .35; cursor: default; }
+.carousel-prev { left: -14px; }
+.carousel-next { right: -14px; }
+
+.carousel-dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.carousel-dots button {
+  background: rgba(24, 59, 53, .25);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  height: 8px;
+  padding: 0;
+  transition: background .2s, width .2s;
+  width: 8px;
+}
+.carousel-dots button.is-active { background: var(--forest); width: 22px; }
+
+@media (max-width: 760px) {
+  .carousel-track { grid-auto-columns: 100%; }
+  .carousel-slide { aspect-ratio: 4 / 3; }
+  .carousel-nav { display: none; }
+}
+
+/* --- People ------------------------------------------------------------- */
+
+.people { background: var(--cream); }
+.people-list { display: grid; gap: 42px; margin-top: 45px; }
+.person { align-items: center; display: grid; gap: 6vw; grid-template-columns: minmax(240px, .8fr) 1.2fr; }
+.person:nth-child(even) .person-photo { order: 2; }
+.person-photo { background: var(--sand); border-radius: 18px; overflow: hidden; }
+.person-photo img { display: block; height: 100%; max-height: 420px; object-fit: cover; width: 100%; }
+.person-copy h3 { font-family: 'Fraunces', serif; font-size: clamp(30px, 3.4vw, 44px); font-weight: 500; margin: 8px 0 16px; }
+.person-copy p { color: var(--muted); font-size: 16px; line-height: 1.7; max-width: 560px; }
+
+@media (max-width: 760px) {
+  .person { display: block; }
+  .person-photo { margin-bottom: 24px; }
+}
+
+/* --- Detail panels: lists -----------------------------------------------
+   These lists never had base rules, so they rendered with browser bullets and
+   with the attribute key glued to its value. */
+
+.checklist,
+.attributes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checklist li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  line-height: 1.4;
+  padding: 11px 0;
+}
+
+/* Centre the ✓ inside its circle: it had a size but no alignment. */
+.checklist li > span:first-child {
+  align-items: center;
+  flex: none;
+  font-size: 13px;
+  justify-content: center;
+}
+
+.checklist li.is-excluded { color: var(--muted); }
+.checklist li.is-excluded > span:first-child {
+  background: rgba(24, 59, 53, .05);
+  color: var(--muted);
+}
+
+.attributes-list li {
+  align-items: baseline;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  line-height: 1.4;
+  padding: 11px 0;
+}
+.attributes-list li strong { flex: none; font-weight: 600; }
+.attributes-list li span { color: var(--muted); text-align: right; }
+
+/* --- Video inside carousels and galleries -------------------------------
+   The caption is an overlay for photos, but over a <video> it lands exactly on
+   the native controls. For video and embeds the caption becomes a normal line
+   under the frame instead. */
+
+.carousel-slide-video,
+.carousel-slide-embed,
+.gallery-item-video,
+.gallery-item-embed {
+  background: var(--forest-deep);
+  display: flex;
+  flex-direction: column;
+}
+
+.carousel-slide-video video,
+.gallery-item-video video {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  /* `contain`, not `cover`: cropping someone's footage to fill a box is worse
+     than showing it whole against the dark panel. */
+  object-fit: contain;
+  width: 100%;
+}
+
+.carousel-slide-embed .lite-embed,
+.gallery-item-embed .lite-embed { flex: 1; min-height: 0; }
+
+.carousel-slide-video figcaption,
+.carousel-slide-embed figcaption,
+.gallery-item-video figcaption,
+.gallery-item-embed figcaption {
+  background: none;
+  color: #e5e9dc;
+  flex: none;
+  font-size: 12px;
+  padding: 10px 14px 12px;
+  position: static;
+}
+
+@media (max-width: 760px) {
+  /* Stack key over value; side by side there is no room for either. */
+  .attributes-list li {
+    display: grid;
+    gap: 2px;
+    justify-content: stretch;
+  }
+  .attributes-list li span { text-align: left; }
+}
