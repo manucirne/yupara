@@ -109,10 +109,16 @@ jobs:
         working-directory: backend
         run: |
           rm -rf package lambda.zip
-          # Sem as dependencias de teste: pytest e httpx nao rodam na Lambda e
-          # so engordam um pacote que ja esbarra no limite.
+          # Quatro dependencias ficam de fora do pacote:
+          #   pytest, httpx  - so rodam nos testes
+          #   boto3          - ja vem no runtime python3.12 da Lambda (~30 MB)
+          #   uvicorn        - so serve para rodar local; na Lambda quem serve o
+          #                    ASGI e o Mangum. Sai junto o uvloop, que sozinho
+          #                    ocupa 16 MB e nunca e importado.
+          # Sem isso o pacote vai a 196 MB descompactado, perto demais do limite
+          # de 250 MB; com o corte fica em ~126 MB.
           grep -v '^#' requirements.txt | sed '/^[[:space:]]*$/d' \
-            | grep -vE '^(pytest|httpx)' > requirements-lambda.txt
+            | grep -vE '^(pytest|httpx|boto3|uvicorn)' > requirements-lambda.txt
           # A Lambda roda em x86_64/manylinux; sem --platform o pip pode pegar
           # uma wheel do runner que nao carrega la.
           pip install --requirement requirements-lambda.txt --target package \

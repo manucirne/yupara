@@ -216,9 +216,21 @@ inclusive `/api/*`, e transformaria um 404 legítimo da API em HTML com status
 
 O binário do ffmpeg tem ~76 MB e `update-function-code --zip-file` aceita 50 MB.
 O workflow sobe o zip para um bucket de artefatos e usa `--s3-bucket`, onde o
-limite é 250 MB descompactado. As dependências de teste (`pytest`, `httpx`) são
-removidas do pacote, e o `pip install` fixa `manylinux2014_x86_64` para não
-embarcar uma wheel do runner que não carrega na Lambda.
+limite é 250 MB descompactado.
+
+Quatro dependências ficam de fora do pacote:
+
+| Fora | Por quê |
+| --- | --- |
+| `pytest`, `httpx` | só rodam nos testes |
+| `boto3` | já vem no runtime `python3.12` da Lambda (~30 MB) |
+| `uvicorn` | só serve para rodar local; na Lambda quem serve o ASGI é o Mangum. Sai junto o `uvloop`, 16 MB que nunca são importados |
+
+Sem esse corte o pacote fica em 196 MB descompactado, perto demais do limite de
+250 MB. Com ele, 126 MB — e o zip cai para ~44 MB.
+
+O `pip install` fixa `manylinux2014_x86_64` para não embarcar uma wheel do
+runner que não carrega na Lambda.
 
 ### Antes do primeiro deploy
 

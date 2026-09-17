@@ -11,7 +11,9 @@ Roda de `backend/`, com credenciais da AWS ativas:
     python scripts/import_content.py --apply              # grava
     python scripts/import_content.py --apply --overwrite  # grava por cima do que existe
 
-Por padrão o usuário admin **não** é copiado: o hash da sua senha de
+Dois tipos de registro ficam de fora por não serem conteúdo: `RATELIMIT`, que
+são contadores de tentativa de login do seu ambiente local (levá-los para
+produção pode bloquear um acesso legítimo), e `USER` — o hash da sua senha de
 desenvolvimento não deve virar a senha de produção. A conta de produção é
 criada pelo `bootstrap()` no primeiro start, com `ADMIN_PASSWORD` ou com uma
 senha aleatória mostrada uma vez no log. Use `--include-users` se quiser mesmo
@@ -58,6 +60,14 @@ def main() -> None:
     args = parser.parse_args()
 
     items = load(args.source)
+
+    # Estado efêmero de autenticação, não conteúdo: os contadores de tentativa
+    # de login do ambiente local não têm sentido em produção e podem bloquear
+    # um acesso legítimo.
+    before = len(items)
+    items = [item for item in items if item.get('gsi1pk') != 'RATELIMIT']
+    skipped_ratelimit = before - len(items)
+
     skipped_users = 0
     if not args.include_users:
         before = len(items)
@@ -85,6 +95,8 @@ def main() -> None:
     print(f'Itens:   {len(items)}')
     for entity, count in sorted(by_type.items()):
         print(f'  {entity:<15} {count}')
+    if skipped_ratelimit:
+        print(f'Ignorados: {skipped_ratelimit} registro(s) RATELIMIT (estado de login, não conteúdo).')
     if skipped_users:
         print(f'Ignorados: {skipped_users} usuário(s) — use --include-users para incluir.')
     if existing:
