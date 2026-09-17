@@ -8,9 +8,17 @@ import type { Gallery, Lodging, NavItem, SiteContent, Tour } from '../api';
  * while you type.
  */
 
-const ABOUT_ANCHORS = [
-  { label: 'Nossa história', href: '/quem-somos#historia', featured: false },
-  { label: 'Quem recebe você', href: '/quem-somos#pessoas', featured: false },
+/**
+ * Duas páginas, não âncoras.
+ *
+ * Antes eram três entradas com dois comportamentos misturados: duas rolavam
+ * para o meio de /quem-somos e uma abria outra página. Pior, os rótulos
+ * estavam trocados — 'Nossa história' levava à seção `#historia`, que na
+ * página se chama "quem recebe você", enquanto 'Quem recebe você' levava a
+ * `#pessoas`. Agora cada item abre uma página pelo topo.
+ */
+const ABOUT_LINKS = [
+  { label: 'Quem recebe você', href: '/quem-somos', featured: false },
   { label: 'A comunidade', href: '/comunidade', featured: false },
 ];
 
@@ -28,7 +36,7 @@ export function buildNavigation(content: SiteContent): NavItem[] {
   const limit = Math.max(1, content.site_settings.nav_max_items);
   const items: NavItem[] = [{ label: 'Início', href: '/', children: [], more_label: null }];
 
-  items.push({ label: 'Quem somos', href: '/quem-somos', children: ABOUT_ANCHORS, more_label: null });
+  items.push({ label: 'Quem somos', href: '/quem-somos', children: ABOUT_LINKS, more_label: null });
 
   const tours = ranked<Tour>(content.tours, limit);
   items.push({
