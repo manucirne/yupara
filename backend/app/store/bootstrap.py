@@ -42,11 +42,22 @@ def _seed_collection(table, entity: str, items: list) -> None:
 
 
 def _seed_by_key(table, entity: str, items: list) -> None:
-    """Adds only the keys that do not exist yet, preserving edited copy."""
-    existing = {item['key'] for item in repository.list_items(table, entity)}
+    """Adds the missing keys and refreshes their labels, preserving edited copy.
+
+    `label` and `page` belong to the code — the admin form only writes `value`
+    (or `media`). Rewriting them here is what makes a renamed field reach an
+    install that already has the key; otherwise the admin would keep showing
+    the old label forever.
+    """
+    existing = {item['key']: item for item in repository.list_items(table, entity)}
     for item in items:
-        if item.key not in existing:
+        current = existing.get(item.key)
+        if current is None:
             repository.put_item(table, entity, item.key, item.model_dump())
+        elif (current.get('label'), current.get('page')) != (item.label, item.page):
+            repository.put_item(
+                table, entity, item.key, {**current, 'label': item.label, 'page': item.page}
+            )
 
 
 def bootstrap_admin_user(table) -> None:

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useContent, useSiteImage, useText } from './content-context';
+import { useFavorites } from './favorites';
 import { buildNavigation } from './navigation';
 import { Media } from './media';
 import type { NavItem } from '../api';
@@ -11,6 +12,7 @@ export function Header({ path }: { path: string }) {
   const siteImage = useSiteImage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
+  const favorites = useFavorites();
 
   const brand = text('site.brand', 'Yuparã');
   const tagline = text('site.tagline', 'pousada ribeirinha');
@@ -64,6 +66,15 @@ export function Header({ path }: { path: string }) {
             onNavigate={closeAll}
           />
         ))}
+
+        {favorites.ids.length > 0 && (
+          <a className="favorites-badge" href="/contato" onClick={closeAll}>
+            <span aria-hidden="true">♥</span>
+            <span>
+              {favorites.ids.length} {favorites.ids.length === 1 ? 'favorito' : 'favoritos'}
+            </span>
+          </a>
+        )}
       </nav>
     </header>
   );

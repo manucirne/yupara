@@ -69,6 +69,7 @@ export function Home() {
           {tours.slice(0, 3).map((tour) => (
             <TourCard
               key={tour.id}
+              id={tour.id}
               title={tour.title}
               category={tour.category}
               description={tour.description}

@@ -225,7 +225,9 @@ def seed_content_blocks() -> list[ContentBlock]:
         ContentBlock(key='lodgings.intro.title', page='Hospedagens', label='Título da introdução', value='Mais que um lugar para dormir.'),
         ContentBlock(key='lodgings.intro.text', page='Hospedagens', label='Texto da introdução', value='A hospedagem faz parte da experiência. É onde a conversa continua depois do passeio, onde se prova a comida da casa e onde o dia começa com o som da comunidade.'),
         ContentBlock(key='contact.hero.text', page='Contato', label='Texto abaixo do título principal', value='Conte quando você quer vir. A gente responde com calma, tira suas dúvidas e monta uma experiência possível para você.'),
-        ContentBlock(key='contact.whatsapp', page='Contato', label='WhatsApp', value=''),
+        ContentBlock(key='contact.form.title', page='Contato', label='Título do formulário', value='Monte seu pedido e mande pra gente.'),
+        ContentBlock(key='contact.form.text', page='Contato', label='Texto do formulário', value='Preencha o que já souber — o resto a gente combina na conversa. Sua mensagem sai pronta pelo WhatsApp ou por e-mail.'),
+        ContentBlock(key='contact.whatsapp', page='Contato', label='WhatsApp (com DDD, ex.: (92) 99999-0000)', value=''),
         ContentBlock(key='contact.email', page='Contato', label='E-mail', value='reservas@yupara.com.br'),
     ]
 

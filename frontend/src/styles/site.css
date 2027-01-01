@@ -109,13 +109,6 @@ h1 em, h2 em { color: #e4b873; font-style: italic; }
 .community-call { align-items: center; background: var(--forest); color: #f8f4ea; display: flex; justify-content: space-between; }
 .community-call .section-kicker, .soft-call .section-kicker { color: #b8ceb0; }
 .community-call h2 { font-size: clamp(42px, 5.8vw, 78px); margin: 28px 0 0; }
-.planner { background: #d9dfc8; }
-.day-picker { display: flex; gap: 12px; margin: 20px 0 25px; }
-.day-picker button { background: transparent; border: 1px solid rgba(24,59,53,.32); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; min-width: 105px; padding: 15px 12px; text-align: left; }
-.day-picker button.is-selected { background: var(--forest); border-color: var(--forest); color: #fff; }
-.day-picker strong { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 500; }
-.day-picker span { font-size: 10px; margin-top: 4px; }
-.planner-note { color: #65776b; font-size: 13px; }
 .all-experiences { background: var(--cream); }
 .experience-grid, .experience-preview { display: grid; gap: 20px; grid-template-columns: repeat(3, 1fr); }
 .experience-card { background: #e7e3d8; }
@@ -153,8 +146,6 @@ h1 em, h2 em { color: #e4b873; font-style: italic; }
 .community-quote { padding: 80px 7vw; }
 .community-call, .lodging-note { align-items: flex-start; display: block; }
 .community-call .button, .lodging-note .button { margin-top: 28px; }
-.day-picker { gap: 7px; overflow-x: auto; }
-.day-picker button { min-width: 83px; }
 .experience-grid, .experience-preview { display: block; }
 .experience-card + .experience-card { margin-top: 20px; }
 .lodging-list article { display: block; }
