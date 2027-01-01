@@ -106,9 +106,18 @@ MAX_VIDEO_SECONDS = int(os.environ.get('MAX_VIDEO_SECONDS', '600'))
 VIDEO_MAX_WIDTH = int(os.environ.get('VIDEO_MAX_WIDTH', '1280'))
 VIDEO_CRF = int(os.environ.get('VIDEO_CRF', '26'))
 
-# Responsive widths generated for every uploaded image.
-IMAGE_WIDTHS = [400, 800, 1600]
+# Responsive widths generated for every uploaded image. 1200 fills the gap
+# that made laptops and phones with dense screens download the 1600 file.
+IMAGE_WIDTHS = [400, 800, 1200, 1600]
+# Widths that existed before 1200 was added: records and files made back then
+# only have these, so code that describes old files must not promise a 1200.
+LEGACY_IMAGE_WIDTHS = [400, 800, 1600]
+# JPEG/PNG fallback quality (only browsers without WebP load it).
 IMAGE_QUALITY = 82
+# WebP quality per width. Larger files go lower: at 1600px the difference
+# from 82 is not visible, and the file is a third smaller.
+WEBP_QUALITY = {400: 80, 800: 78, 1200: 74, 1600: 72}
+WEBP_METHOD = 6  # slowest, smallest encoder setting; uploads are rare, views are not
 
 # --- Navigation ---------------------------------------------------------
 NAV_MAX_ITEMS_DEFAULT = int(os.environ.get('NAV_MAX_ITEMS', '6'))

@@ -37,7 +37,7 @@ h1 em, h2 em { color: #e4b873; font-style: italic; }
 .intro h2, .section-heading h2 { font-size: clamp(40px, 5.4vw, 76px); line-height: .98; margin: 0 0 28px; max-width: 760px; }
 .intro-copy p { color: #5e7068; font-size: 16px; line-height: 1.75; max-width: 510px; }
 .text-link, .card-link { border-bottom: 1px solid var(--ink); display: inline-flex; font-size: 13px; margin-top: 16px; padding-bottom: 8px; }
-.benefits { background: #d9dfc8; display: grid; gap: 40px; grid-template-columns: repeat(3, 1fr); padding-bottom: 100px; padding-top: 100px; }
+.benefits { background: #d9dfc8; display: grid; gap: 40px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 100px; padding-top: 100px; }
 .benefit { border-top: 1px solid rgba(24,59,53,.35); padding-top: 20px; }
 .benefit-number { color: #6b816b; font-size: 11px; }
 .benefit h3 { font-family: 'Fraunces', serif; font-size: 27px; font-weight: 500; margin: 32px 0 12px; }
@@ -110,7 +110,7 @@ h1 em, h2 em { color: #e4b873; font-style: italic; }
 .community-call .section-kicker, .soft-call .section-kicker { color: #b8ceb0; }
 .community-call h2 { font-size: clamp(42px, 5.8vw, 78px); margin: 28px 0 0; }
 .all-experiences { background: var(--cream); }
-.experience-grid, .experience-preview { display: grid; gap: 20px; grid-template-columns: repeat(3, 1fr); }
+.experience-grid, .experience-preview { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .experience-card { background: #e7e3d8; }
 .experience-image { background-position: center; background-size: cover; height: 220px; }
 .experience-body { padding: 23px 22px 24px; }
@@ -123,7 +123,7 @@ h1 em, h2 em { color: #e4b873; font-style: italic; }
 .soft-call p { color: #68776d; font-size: 15px; }
 .lodging { background: var(--cream); }
 .lodging-list { border-top: 1px solid var(--line); margin-top: 45px; }
-.lodging-list article { border-bottom: 1px solid var(--line); display: grid; gap: 20px; grid-template-columns: 38px 1fr 1fr; padding: 24px 0; }
+.lodging-list article { border-bottom: 1px solid var(--line); display: grid; gap: 20px; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); padding: 24px 0; }
 .lodging-list span { color: #829281; font-size: 11px; }
 .lodging-list h3 { font-family: 'Fraunces', serif; font-size: 23px; font-weight: 500; margin: 0; }
 .lodging-list p { color: #68776d; font-size: 13px; line-height: 1.5; margin: 0; }

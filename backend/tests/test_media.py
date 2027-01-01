@@ -21,7 +21,7 @@ def test_upload_lands_in_the_content_folder_with_a_readable_name(admin, photo):
 
     assert item['src'] == '/media/passeios/canoagem/foto-do-rio-negro.jpg'
     assert item['kind'] == 'image'
-    assert item['widths'] == [400, 800, 1600]
+    assert item['widths'] == [400, 800, 1200, 1600]
 
 
 def test_every_declared_width_exists_on_disk(admin, photo):
@@ -30,7 +30,7 @@ def test_every_declared_width_exists_on_disk(admin, photo):
 
     # srcset URLs must always resolve, whatever the original size was.
     assert {entry.name for entry in folder.iterdir()} == {
-        'foto.jpg', 'foto-400.webp', 'foto-800.webp', 'foto-1600.webp',
+        'foto.jpg', 'foto-400.webp', 'foto-800.webp', 'foto-1200.webp', 'foto-1600.webp',
     }
 
 
