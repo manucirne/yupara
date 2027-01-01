@@ -1,9 +1,52 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Backend administrativo Lambda + HTTP API Gateway protegido por Cognito.
+Description: >-
+  Backend Yupara: Lambda + HTTP API Gateway.
+  A autenticacao e feita pela propria aplicacao (cookie de sessao HttpOnly +
+  CSRF), por isso o API Gateway nao tem authorizer: ele encaminha tudo e a
+  aplicacao decide. O antigo CognitoAuthorizer foi removido porque rejeitaria
+  as requisicoes com cookie antes de chegarem a aplicacao — e porque so cobria
+  a rota /admin/{proxy+}, que a aplicacao nunca serviu (ela serve /api/...).
 Parameters:
   FrontendStackName: {Type: String}
-  AuthStackName: {Type: String}
+  DynamoDbStackName: {Type: String}
+  AdminJwtSecret:
+    Type: String
+    NoEcho: true
+    Description: Segredo do JWT. Sem ele a aplicacao se recusa a subir.
+  AllowedOrigins:
+    Type: String
+    Description: Origens autorizadas, separadas por virgula. Nunca "*".
+  AdminEmail: {Type: String, Default: admin@yupara.com}
+  LogRetentionDays: {Type: Number, Default: 14}
 Resources:
+  # O zip da funcao passa de 50 MB por causa do binario do ffmpeg (~76 MB), que
+  # e o limite de `update-function-code --zip-file`. Via S3 o limite passa a ser
+  # 250 MB descompactado, que acomoda o pacote com folga.
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-artifacts-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # Cada deploy grava um zip novo; sem expiracao eles se acumulam para sempre.
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldArtifacts
+            Status: Enabled
+            ExpirationInDays: 14
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  # Declarado explicitamente: criado pela propria Lambda, o log group nasce com
+  # retencao "never expire" e vira um custo que so cresce.
+  AdminFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-admin-function'
+      RetentionInDays: !Ref LogRetentionDays
   AdminFunctionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -19,51 +62,70 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
+              # Uploads vao para o prefixo media/ do bucket do site, servido
+              # pelo CloudFront — nunca pela Lambda.
               - Effect: Allow
-                Action: [s3:PutObject, s3:DeleteObject, s3:ListBucket]
-                Resource:
-                  - {Fn::ImportValue: !Sub '${FrontendStackName}-BucketArn'}
-                  - !Sub
-                    - '${BucketArn}/*'
-                    - {BucketArn: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketArn'}}
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub
+                  - '${BucketArn}/media/*'
+                  - {BucketArn: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketArn'}}
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketArn'}
+                Condition:
+                  StringLike: {'s3:prefix': 'media/*'}
               - Effect: Allow
                 Action: cloudfront:CreateInvalidation
                 Resource: !Sub
                   - 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistId}'
                   - {DistId: {Fn::ImportValue: !Sub '${FrontendStackName}-DistributionId'}}
               - Effect: Allow
-                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
-                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*'
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt AdminFunctionLogGroup.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+                Resource:
+                  - {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableArn'}
+                  - !Sub
+                    - '${TableArn}/index/*'
+                    - {TableArn: {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableArn'}}
   AdminFunction:
     Type: AWS::Lambda::Function
+    DependsOn: AdminFunctionLogGroup
     Properties:
       FunctionName: !Sub '${AWS::StackName}-admin-function'
       Runtime: python3.12
       Handler: index.handler
       Role: !GetAtt AdminFunctionRole.Arn
-      Timeout: 10
-      MemorySize: 256
+      # Converter video e a operacao mais cara: um clipe de 30 s em 1080p leva
+      # ~7 s de CPU. A CPU da Lambda escala com a memoria, entao memoria alta
+      # aqui e o que torna a conversao viavel, nao um desperdicio.
+      Timeout: 300
+      MemorySize: 2048
       Environment:
         Variables:
-          BUCKET_NAME: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketName'}
+          APP_ENV: prod
+          ADMIN_JWT_SECRET: !Ref AdminJwtSecret
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          ADMIN_EMAIL: !Ref AdminEmail
+          COOKIE_SECURE: 'true'
+          # Site e API compartilham o dominio via CloudFront, entao o cookie e
+          # first-party e 'lax' basta — SameSite=None so seria preciso se a API
+          # morasse em outro dominio.
+          COOKIE_SAMESITE: lax
+          TABLE_NAME: {Fn::ImportValue: !Sub '${DynamoDbStackName}-TableName'}
+          USE_LOCAL_DYNAMODB: 'false'
+          USE_LOCAL_STORAGE: 'false'
+          MEDIA_BUCKET_NAME: {Fn::ImportValue: !Sub '${FrontendStackName}-BucketName'}
+          MEDIA_KEY_PREFIX: media
           DISTRIBUTION_ID: {Fn::ImportValue: !Sub '${FrontendStackName}-DistributionId'}
       Code:
         ZipFile: |
           def handler(event, context):
-              return {'statusCode': 501, 'body': '{"message":"admin function not implemented yet"}'}
+              return {'statusCode': 501, 'body': '{"message":"deploy pendente"}'}
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
-    Properties: {Name: !Sub '${AWS::StackName}-admin-api', ProtocolType: HTTP}
-  CognitoAuthorizer:
-    Type: AWS::ApiGatewayV2::Authorizer
-    Properties:
-      ApiId: !Ref HttpApi
-      AuthorizerType: JWT
-      IdentitySource: ['$request.header.Authorization']
-      Name: CognitoAuthorizer
-      JwtConfiguration:
-        Audience: [{Fn::ImportValue: !Sub '${AuthStackName}-UserPoolClientId'}]
-        Issuer: {Fn::ImportValue: !Sub '${AuthStackName}-UserPoolProviderUrl'}
+    Properties: {Name: !Sub '${AWS::StackName}-api', ProtocolType: HTTP}
   LambdaIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -71,13 +133,12 @@ Resources:
       IntegrationType: AWS_PROXY
       IntegrationUri: !GetAtt AdminFunction.Arn
       PayloadFormatVersion: '2.0'
-  AdminRoute:
+  ApiRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref HttpApi
-      RouteKey: 'ANY /admin/{proxy+}'
-      AuthorizationType: JWT
-      AuthorizerId: !Ref CognitoAuthorizer
+      RouteKey: 'ANY /{proxy+}'
+      AuthorizationType: NONE
       Target: !Sub 'integrations/${LambdaIntegration}'
   Stage:
     Type: AWS::ApiGatewayV2::Stage
@@ -90,5 +151,8 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*'
 Outputs:
-  ApiEndpoint: {Value: !GetAtt HttpApi.ApiEndpoint}
+  ApiEndpoint:
+    Value: !GetAtt HttpApi.ApiEndpoint
+    Export: {Name: !Sub '${AWS::StackName}-ApiEndpoint'}
   AdminFunctionName: {Value: !Ref AdminFunction}
+  ArtifactsBucketName: {Value: !Ref ArtifactsBucket}

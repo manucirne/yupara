@@ -1,16 +1,41 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Frontend estatico S3 + CloudFront + ACM + Route 53.
+Description: >-
+  Frontend estatico S3 + CloudFront + ACM + Route 53, com a API servida sob
+  /api/* na mesma distribuicao. Site e API no mesmo dominio significa cookie
+  de sessao first-party, sem CORS e sem SameSite=None.
 Parameters:
   DomainName:
     Type: String
   DnsStackName:
     Type: String
+  ApiEndpoint:
+    Type: String
+    Default: ''
+    Description: >-
+      Endpoint do HTTP API (https://xxxx.execute-api.<regiao>.amazonaws.com),
+      lido do stack de backend pelo workflow. Fica vazio no primeiro deploy,
+      quando o backend ainda nao existe: sem ele a distribuicao sobe so com o
+      site, e o comportamento /api/* aparece no deploy seguinte. E parametro,
+      e nao Fn::ImportValue, porque o stack de backend ja importa o bucket e a
+      distribuicao daqui — importar de volta seria uma dependencia circular.
+Conditions:
+  HasApi: !Not [!Equals [!Ref ApiEndpoint, '']]
 Resources:
   SiteBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub '${DomainName}-site'
       VersioningConfiguration: {Status: Enabled}
+      # Sem isto o versionamento guarda para sempre cada bundle substituido por
+      # um deploy, e a conta cresce sozinha sem nada aparecer no site.
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireNoncurrentVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -47,6 +72,29 @@ Resources:
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
+  # Rotas de SPA resolvidas na borda, em vez de CustomErrorResponses.
+  # CustomErrorResponses vale para a distribuicao inteira, incluindo /api/*:
+  # um 404 legitimo da API (e o 401 de sessao expirada, se fosse mapeado)
+  # voltaria como index.html com status 200, e o admin nunca veria o erro.
+  SpaRouterFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-spa-router'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serve o index.html para rotas do SPA, sem tocar em arquivos reais.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          // Um caminho sem extensao e uma rota do SPA (/passeios/canoagem);
+          // com extensao e um arquivo de verdade no bucket (/media/foto.jpg,
+          // /assets/index-a1b2c3.js) e segue direto para o S3.
+          if (request.uri.indexOf('.') === -1) {
+            request.uri = '/index.html';
+          }
+          return request;
+        }
   CloudFrontDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -58,19 +106,44 @@ Resources:
           AcmCertificateArn: !Ref Certificate
           SslSupportMethod: sni-only
           MinimumProtocolVersion: TLSv1.2_2021
-        Origins:
-          - Id: SiteOrigin
-            DomainName: !GetAtt SiteBucket.RegionalDomainName
-            S3OriginConfig: {OriginAccessIdentity: ''}
-            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+        Origins: !If
+          - HasApi
+          - - Id: SiteOrigin
+              DomainName: !GetAtt SiteBucket.RegionalDomainName
+              S3OriginConfig: {OriginAccessIdentity: ''}
+              OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            - Id: ApiOrigin
+              # O parametro chega como https://host; a origin quer so o host.
+              DomainName: !Select [2, !Split ['/', !Ref ApiEndpoint]]
+              CustomOriginConfig:
+                OriginProtocolPolicy: https-only
+                OriginSSLProtocols: [TLSv1.2]
+          - - Id: SiteOrigin
+              DomainName: !GetAtt SiteBucket.RegionalDomainName
+              S3OriginConfig: {OriginAccessIdentity: ''}
+              OriginAccessControlId: !GetAtt OriginAccessControl.Id
         DefaultCacheBehavior:
           TargetOriginId: SiteOrigin
           ViewerProtocolPolicy: redirect-to-https
-          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6  # CachingOptimized
           Compress: true
-        CustomErrorResponses:
-          - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html}
-          - {ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html}
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRouterFunction.FunctionMetadata.FunctionARN
+        CacheBehaviors: !If
+          - HasApi
+          - - PathPattern: '/api/*'
+              TargetOriginId: ApiOrigin
+              ViewerProtocolPolicy: https-only
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+              Compress: true
+              # CachingDisabled: toda resposta da API e especifica da sessao.
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+              # AllViewerExceptHostHeader encaminha cookies, query string e
+              # headers (inclusive X-CSRF-Token). O Host fica de fora de
+              # proposito: o API Gateway responde 403 se receber o Host do site.
+              OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - !Ref AWS::NoValue
         PriceClass: PriceClass_200
   DnsRecord:
     Type: AWS::Route53::RecordSet

@@ -1,0 +1,172 @@
+# Deploy completo, em um workflow so, porque a ordem importa e os stacks se
+# referenciam em circulo: o backend importa o bucket e a distribuicao do
+# frontend, e o frontend precisa do endpoint da API para servir /api/*.
+# Um workflow por stack nao consegue garantir essa ordem.
+#
+# A sequencia converge sozinha: no primeiro deploy o backend ainda nao existe,
+# o stack de frontend sobe sem /api/*, e o passo "Conectar a API" volta e liga
+# o comportamento. Nos deploys seguintes esse passo nao muda nada.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  FRONTEND_STACK_NAME: yupara-frontend
+  BACKEND_STACK_NAME: yupara-backend
+  DYNAMODB_STACK_NAME: yupara-dynamodb
+  DNS_STACK_NAME: manucirne-dns-budget
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Validar os templates
+        run: |
+          for template in cloudformation/*.yaml; do
+            aws cloudformation validate-template --template-body "file://$template" > /dev/null
+            echo "ok $template"
+          done
+
+      # 1. A tabela vem primeiro: o stack de backend importa o ARN dela.
+      - name: Deploy DynamoDB
+        run: >-
+          aws cloudformation deploy --stack-name "$DYNAMODB_STACK_NAME"
+          --template-file cloudformation/05-dynamodb.yaml --region "$AWS_REGION"
+          --no-fail-on-empty-changeset
+
+      # 2. Depois o frontend, que exporta o bucket e a distribuicao usados pelo
+      #    backend. Se o backend ja existe, ja passamos o endpoint aqui e o
+      #    passo 4 vira no-op.
+      - name: Deploy frontend (bucket + CloudFront)
+        run: |
+          api_endpoint=$(aws cloudformation describe-stacks --stack-name "$BACKEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text 2>/dev/null || echo '')
+          [ "$api_endpoint" = "None" ] && api_endpoint=''
+          echo "ApiEndpoint=${api_endpoint:-(ainda nao existe)}"
+          aws cloudformation deploy --stack-name "$FRONTEND_STACK_NAME" \
+            --template-file cloudformation/02-frontend.yaml --region "$AWS_REGION" \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DomainName="${{ vars.YUPARA_DOMAIN_NAME }}" \
+              DnsStackName="$DNS_STACK_NAME" \
+              ApiEndpoint="$api_endpoint"
+
+      # 3. Backend: stack, pacote e codigo.
+      - name: Deploy backend (Lambda + API Gateway)
+        run: >-
+          aws cloudformation deploy --stack-name "$BACKEND_STACK_NAME"
+          --template-file cloudformation/04-backend.yaml --region "$AWS_REGION"
+          --no-fail-on-empty-changeset
+          --parameter-overrides
+          FrontendStackName="$FRONTEND_STACK_NAME"
+          DynamoDbStackName="$DYNAMODB_STACK_NAME"
+          AdminJwtSecret="${{ secrets.ADMIN_JWT_SECRET }}"
+          AllowedOrigins="https://${{ vars.YUPARA_DOMAIN_NAME }}"
+          --capabilities CAPABILITY_NAMED_IAM
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Empacotar a Lambda
+        working-directory: backend
+        run: |
+          rm -rf package lambda.zip
+          # Quatro dependencias ficam de fora do pacote:
+          #   pytest, httpx  - so rodam nos testes
+          #   boto3          - ja vem no runtime python3.12 da Lambda (~30 MB)
+          #   uvicorn        - so serve para rodar local; na Lambda quem serve o
+          #                    ASGI e o Mangum. Sai junto o uvloop, que sozinho
+          #                    ocupa 16 MB e nunca e importado.
+          # Sem isso o pacote vai a 196 MB descompactado, perto demais do limite
+          # de 250 MB; com o corte fica em ~126 MB.
+          grep -v '^#' requirements.txt | sed '/^[[:space:]]*$/d' \
+            | grep -vE '^(pytest|httpx|boto3|uvicorn)' > requirements-lambda.txt
+          # A Lambda roda em x86_64/manylinux; sem --platform o pip pode pegar
+          # uma wheel do runner que nao carrega la.
+          pip install --requirement requirements-lambda.txt --target package \
+            --platform manylinux2014_x86_64 --implementation cp --python-version 3.12 \
+            --only-binary=:all: --upgrade
+          cp -r app index.py package/
+          (cd package && zip -qr ../lambda.zip .)
+          echo "Tamanho do zip: $(du -h lambda.zip | cut -f1)"
+
+      # `update-function-code --zip-file` aceita 50 MB; o ffmpeg sozinho tem
+      # ~76 MB. Via S3 o limite passa a 250 MB descompactado.
+      - name: Publicar o codigo da Lambda
+        run: |
+          artifacts_bucket=$(aws cloudformation describe-stacks --stack-name "$BACKEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='ArtifactsBucketName'].OutputValue" --output text)
+          function_name=$(aws cloudformation describe-stacks --stack-name "$BACKEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='AdminFunctionName'].OutputValue" --output text)
+          key="lambda/$GITHUB_SHA.zip"
+          aws s3 cp backend/lambda.zip "s3://$artifacts_bucket/$key"
+          aws lambda update-function-code --function-name "$function_name" \
+            --s3-bucket "$artifacts_bucket" --s3-key "$key" --publish > /dev/null
+          aws lambda wait function-updated --function-name "$function_name"
+
+      # 4. Agora que a API existe, liga o comportamento /api/* na distribuicao.
+      #    Idempotente: se o endpoint ja estava configurado, nao ha mudanca.
+      - name: Conectar a API ao CloudFront
+        run: |
+          api_endpoint=$(aws cloudformation describe-stacks --stack-name "$BACKEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text)
+          aws cloudformation deploy --stack-name "$FRONTEND_STACK_NAME" \
+            --template-file cloudformation/02-frontend.yaml --region "$AWS_REGION" \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DomainName="${{ vars.YUPARA_DOMAIN_NAME }}" \
+              DnsStackName="$DNS_STACK_NAME" \
+              ApiEndpoint="$api_endpoint"
+
+      # 5. Por ultimo o site, que ja sobe apontando para /api no mesmo dominio.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build do site
+        working-directory: frontend
+        # Vazio de proposito: site e API no mesmo dominio, entao as chamadas
+        # sao relativas (/api/content). Um valor absoluto aqui reintroduziria
+        # CORS e exigiria SameSite=None no cookie.
+        env:
+          VITE_API_URL: ''
+        run: npm ci && npm run build
+
+      - name: Publicar o site
+        run: |
+          bucket=$(aws cloudformation describe-stacks --stack-name "$FRONTEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)
+          distribution=$(aws cloudformation describe-stacks --stack-name "$FRONTEND_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
+
+          # --exclude "media/*" e o que impede o --delete de apagar tudo que o
+          # admin subiu: a midia vive no mesmo bucket e nunca esta em dist/.
+          aws s3 sync frontend/dist "s3://$bucket" --delete --exclude "media/*"
+
+          # A midia semente do repositorio, sem --delete, para acrescentar sem
+          # remover o que foi enviado pelo painel.
+          aws s3 sync frontend/public/media "s3://$bucket/media" --size-only \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws cloudfront create-invalidation --distribution-id "$distribution" \
+            --invalidation-batch "Paths={Quantity=2,Items=[/index.html,/api/*]},CallerReference=yupara-$GITHUB_RUN_ID" > /dev/null

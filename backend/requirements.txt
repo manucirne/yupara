@@ -1,2 +1,14 @@
 fastapi
 mangum
+uvicorn[standard]
+boto3
+python-jose[cryptography]
+bcrypt
+python-multipart
+python-dotenv
+Pillow
+imageio-ffmpeg
+
+# Testes
+pytest
+httpx
