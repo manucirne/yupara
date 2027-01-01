@@ -55,7 +55,9 @@ TOURS: list[tuple[str, str, str, str, bool]] = [
     ('passeio-anavilhanas', 'Passeio Anavilhanas', 'rio e floresta', 'Um dia entre ilhas, praias e canais do arquipélago, com a paisagem do Rio Negro como companhia.', True),
     ('passeio-manoel', 'Passeio de trator', 'trilha', 'Uma trilha diferente, feita no trator, com histórias do caminho e tempo para olhar a mata.', False),
     ('trilha-no-tumbira', 'Trilha no Tumbira', 'floresta', 'Caminhar pela mata com guia local e perceber os detalhes que passam despercebidos com pressa.', False),
-    ('boto-sumauma-oficina', 'Boto, sumaúma e oficina', 'dia completo', 'Um passeio longo reunindo encontro com o boto, a força da sumaúma e uma oficina de cosméticos.', False),
+    # Texto do Vilson (WhatsApp, 29/09/2026): botos, oficina de cosméticos e aldeia
+    # indígena, sem Sumaúma. O slug fica igual porque é a pasta das fotos e a URL.
+    ('boto-sumauma-oficina', 'Acajatuba: botos, oficina e aldeia', 'dia completo', 'Um dia completo em Acajatuba, com encontro com os botos, oficina de cosméticos e visita a uma aldeia indígena.', False),
     ('novo-airao-artesanato', 'Novo Airão e artesanato', 'cultura', 'Um dia para conhecer Novo Airão, descobrir o artesanato local e almoçar pelo caminho.', False),
     ('praia', 'Praia', 'água', 'Um dia de rio aberto, areia e descanso. O destino pode mudar conforme a estação.', False),
     ('nascer-do-sol', 'Nascer do sol', 'rio e floresta', 'Sair cedo, quando o céu começa a clarear e o Rio Negro devolve as primeiras cores do dia.', True),
@@ -100,43 +102,39 @@ def seed_tours() -> list[Tour]:
 
 
 def seed_lodgings() -> list[Lodging]:
+    """As duas formas de hospedagem do site (Figma, ago/2026): pousada com
+    quartos de 1 a 4 pessoas e casa inteira para grupos. Comodidades ficam
+    vazias até a equipe confirmar o que cada uma tem. O pernoite na mata é um
+    passeio, não uma hospedagem."""
     return [
         Lodging(
-            id='cabana-ribeirinha',
-            slug='cabana-ribeirinha',
-            title='Cabana Ribeirinha',
-            description='Acomodação simples e acolhedora, com proximidade da vida da comunidade.',
+            id='pousada-ribeirinha',
+            slug='pousada-ribeirinha',
+            title='Pousada ribeirinha',
+            description='Quartos para 1 a 4 pessoas dentro da comunidade, perto da vida do rio.',
             media=[
-                img('/media/paginas/hospedagens/hero-hospedagens.jpg', 'Cabana ribeirinha'),
+                img('/media/paginas/hospedagens/hero-hospedagens.jpg', 'Pousada ribeirinha'),
                 img('/media/galerias/home/vida-na-comunidade.jpg', 'Vida na comunidade'),
             ],
             attributes=[
-                Attribute(key='Capacidade', value='2 pessoas'),
-                Attribute(key='Tipo', value='Cabana'),
-                Attribute(key='Ambiente', value='Ribeirinho'),
+                Attribute(key='Capacidade', value='1 a 4 pessoas por quarto'),
+                Attribute(key='Quartos', value='Individual, duplo, triplo e quádruplo'),
             ],
-            amenities=[
-                ChecklistItem(label='Rede', checked=True),
-                ChecklistItem(label='Banheiro compartilhado', checked=True),
-                ChecklistItem(label='Vista para o rio', checked=True),
-            ],
+            amenities=[],
             sort_order=1,
             status='published',
         ),
         Lodging(
-            id='pernoite-mata',
-            slug='pernoite-mata',
-            title='Pernoite na Mata',
-            description='Uma experiência mais íntima com a floresta e o ritmo da noite no rio.',
-            media=[img('/media/passeios/pernoite-na-mata/pernoite-na-mata.jpg', 'Pernoite na mata')],
+            id='casa-na-comunidade',
+            slug='casa-na-comunidade',
+            title='Casa na comunidade',
+            description='Uma casa inteira para o grupo, para quem quer viver o dia a dia de Tumbira com mais espaço.',
+            media=[img('/media/galerias/home/vida-na-comunidade.jpg', 'Casa na comunidade')],
             attributes=[
-                Attribute(key='Capacidade', value='4 pessoas'),
-                Attribute(key='Tipo', value='Experiência de floresta'),
+                Attribute(key='Capacidade', value='Grupos a partir de 4 pessoas'),
+                Attribute(key='Tipo', value='Casa inteira'),
             ],
-            amenities=[
-                ChecklistItem(label='Rede', checked=True),
-                ChecklistItem(label='Apoio da comunidade', checked=True),
-            ],
+            amenities=[],
             sort_order=2,
             status='published',
         ),

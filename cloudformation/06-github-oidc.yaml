@@ -1,14 +1,18 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Role assumida pelo GitHub Actions via OIDC para rodar o deploy.
-  Substitui a role yupara-role-github, cuja trust policy tinha o `sub` no
-  formato errado ("repo:manucirne@26447582/yupara@1343088294:...") e por isso
-  nunca casava com um token real do GitHub — o deploy automatico nunca rodou.
+  O `sub` do token usa o formato com IDs do GitHub
+  ("repo:manucirne@26447582/yupara@1343088294:ref:refs/heads/main"), que e o
+  formato certo para repositorios criados depois de 15/jul/2026, como este.
+  O formato antigo, so com nomes ("repo:manucirne/yupara:..."), nao casa com o
+  token real e o deploy falhava ao assumir a role.
 Parameters:
   GitHubRepo:
     Type: String
-    Default: manucirne/yupara
-    Description: No formato <dono>/<repositorio>, exatamente como na URL.
+    Default: manucirne@26447582/yupara@1343088294
+    Description: >-
+      No formato <dono>@<owner_id>/<repo>@<repo_id>, com os IDs numericos do
+      GitHub, como aparece no `sub` do token OIDC.
   GitHubBranch:
     Type: String
     Default: main
