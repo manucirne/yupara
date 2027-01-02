@@ -9,6 +9,7 @@ Naming convention, mirrored by `variantUrl()` in the frontend:
     canoa.jpg        original format, capped at the largest width (fallback)
     canoa-400.webp   responsive variants
     canoa-800.webp
+    canoa-1200.webp
     canoa-1600.webp
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from app.config import IMAGE_QUALITY, IMAGE_WIDTHS, MAX_IMAGE_BYTES
+from app.config import IMAGE_QUALITY, IMAGE_WIDTHS, MAX_IMAGE_BYTES, WEBP_METHOD, WEBP_QUALITY
 from app.models.media import MediaItem
 from app.services import media_storage
 from app.services.slugs import slugify
@@ -82,7 +83,7 @@ def process_image(content: bytes, original_name: str, segments: list[str], alt: 
     # resolve instead of depending on the original photo's dimensions.
     for width in IMAGE_WIDTHS:
         variant = _resized(image, width)
-        media_storage.write(segments, variant_filename(stem, width), _encode(variant, 'WEBP'))
+        media_storage.write(segments, variant_filename(stem, width), _encode(variant, 'WEBP', width))
 
     return MediaItem(
         kind='image',
@@ -99,11 +100,11 @@ def _resized(image: Image.Image, width: int) -> Image.Image:
     return image.resize((width, height), Image.LANCZOS)
 
 
-def _encode(image: Image.Image, target_format: str) -> bytes:
+def _encode(image: Image.Image, target_format: str, width: int | None = None) -> bytes:
     buffer = io.BytesIO()
     if target_format == 'WEBP':
         image.convert('RGBA' if _has_alpha(image) else 'RGB').save(
-            buffer, format='WEBP', quality=IMAGE_QUALITY, method=4
+            buffer, format='WEBP', quality=WEBP_QUALITY.get(width or 0, IMAGE_QUALITY), method=WEBP_METHOD
         )
     elif target_format == 'JPEG':
         image.convert('RGB').save(buffer, format='JPEG', quality=IMAGE_QUALITY, optimize=True, progressive=True)

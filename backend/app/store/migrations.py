@@ -14,7 +14,7 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 from app import repository
-from app.config import IMAGE_WIDTHS, MEDIA_URL_PREFIX, REPO_ROOT
+from app.config import LEGACY_IMAGE_WIDTHS, MEDIA_URL_PREFIX, REPO_ROOT
 from app.services import images
 from app.services.slugs import safe_segments, slugify
 
@@ -172,7 +172,7 @@ def _convert_url(value: Any, folder: list[str]) -> Optional[dict[str, Any]]:
 
     url = str(value)
     if url.startswith(f'{MEDIA_URL_PREFIX}/'):
-        return {'kind': 'image', 'src': url, 'widths': list(IMAGE_WIDTHS), 'position': 'center'}
+        return {'kind': 'image', 'src': url, 'widths': list(LEGACY_IMAGE_WIDTHS), 'position': 'center'}
 
     source = _locate(url)
     if source is None or not source.is_file():

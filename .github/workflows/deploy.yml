@@ -165,8 +165,19 @@ jobs:
 
           # A midia semente do repositorio, sem --delete, para acrescentar sem
           # remover o que foi enviado pelo painel.
+          # tee, e nao um grep direto: com pipefail, uma falha do sync derruba o passo.
           aws s3 sync frontend/public/media "s3://$bucket/media" --size-only \
-            --cache-control "public, max-age=31536000, immutable"
+            --cache-control "public, max-age=31536000, immutable" | tee media-sync.log
+          media_changes=$(grep -c '^upload:' media-sync.log || true)
+          echo "Arquivos de midia enviados: $media_changes"
+
+          # A midia tem cache de um ano no CloudFront. Quando um arquivo do
+          # repositorio e refeito com o mesmo nome (reoptimize_images.py), so a
+          # invalidacao faz a versao nova chegar. '/media/*' conta como um caminho.
+          if [ "$media_changes" -gt 0 ]; then
+            aws cloudfront create-invalidation --distribution-id "$distribution" \
+              --invalidation-batch "Paths={Quantity=1,Items=[/media/*]},CallerReference=yupara-media-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > /dev/null
+          fi
 
           aws cloudfront create-invalidation --distribution-id "$distribution" \
             --invalidation-batch "Paths={Quantity=2,Items=[/index.html,/api/*]},CallerReference=yupara-$GITHUB_RUN_ID" > /dev/null

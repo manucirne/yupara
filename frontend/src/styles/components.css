@@ -455,3 +455,14 @@
   .form-grid label + label { margin-top: 18px; }
   .form-actions .button { width: 100%; }
 }
+
+/* Texto de card nunca sai da caixa: com `1fr` puro, uma palavra longa num
+   título grande ("Anavilhanas", "medicinais") alargava a coluna inteira.
+   As grades agora usam minmax(0, 1fr) e o texto quebra e hifeniza (pt-BR). */
+.experience-body, .package-body, .detail-panel, .lodging-list article, .benefit, .contact-options > div {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.experience-body h3, .package-body h3, .detail-panel h2, .detail-panel h3, .lodging-list h3, .benefit h3 {
+  hyphens: auto;
+}
