@@ -45,24 +45,17 @@ export function Media({ item, className, sizes = '100vw', eager = false, style }
 }
 
 /**
- * Smallest generated width that still covers the screen.
+ * For the places that paint media as a CSS background (page heroes).
  *
- * A CSS background can't use `srcset`, so the heroes used to load the 1600px
- * file everywhere, phones included. This picks by viewport width times pixel
- * density (capped at 2x, beyond which nobody sees the difference).
+ * Heroes use `background-size: cover`, so on a phone the photo is scaled to
+ * the hero's height, not to the screen's width: a wide photo in a 700px-tall
+ * hero needs about 1500 CSS pixels of width even on a 400px screen. That is
+ * why this always takes the largest variant instead of picking by screen width.
  */
-export function pickWidth(widths: number[], viewport = typeof window === 'undefined' ? 1600 : window.innerWidth): number | undefined {
-  if (!widths.length) return undefined;
-  const dpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-  const needed = viewport * dpr;
-  const sorted = [...widths].sort((a, b) => a - b);
-  return sorted.find((width) => width >= needed) ?? sorted[sorted.length - 1];
-}
-
-/** For the places that paint media as a CSS background (page heroes). */
 export function backgroundImage(item: MediaItem | null | undefined, width?: number): string | undefined {
   if (!item?.src) return undefined;
-  const chosen = item.kind === 'image' ? width ?? pickWidth(item.widths) : undefined;
+  const largest = item.widths.length ? Math.max(...item.widths) : undefined;
+  const chosen = item.kind === 'image' ? width ?? largest : undefined;
   const url = chosen && item.widths.includes(chosen)
     ? mediaApi.variantUrl(item.src, chosen)
     : item.poster ?? item.src;
