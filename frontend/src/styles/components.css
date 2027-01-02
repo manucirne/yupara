@@ -345,13 +345,21 @@
   margin: 0 0 20px;
   padding: 28px 26px 30px;
 }
+/* Um <legend> de fieldset é desenhado por cima da borda, e o conteúdo começa
+   depois dela: o título ficava na linha do card e sobrava um vão antes dos
+   campos. Com float, o legend vira um título comum dentro do card. */
 .form-block legend {
   color: #6c8271;
-  font-size: 10px;
+  float: left;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: .16em;
+  margin: 0 0 18px;
   padding: 0;
   text-transform: uppercase;
+  width: 100%;
 }
+.form-block legend + * { clear: both; margin-top: 0; }
 
 .form-grid {
   display: grid;
@@ -360,6 +368,8 @@
   margin-top: 22px;
 }
 .form-wide { display: block; grid-column: 1 / -1; margin-top: 18px; }
+/* Dentro da grade o gap já separa; a margem somava e abria um vão duplo. */
+.form-grid > .form-wide:first-child { margin-top: 0; }
 
 .trip-form label { display: block; }
 .trip-form label > span {
@@ -450,7 +460,7 @@
   .favorite-button span:first-child { font-size: 17px; }
   .favorite-button-label { display: none; }
   .favorites-badge { align-self: flex-start; font-family: 'DM Sans', sans-serif; font-size: 13px; }
-  .form-block { padding: 24px 20px 26px; }
+  .form-block { padding: 22px 20px 24px; }
   .form-grid { display: block; }
   .form-grid label + label { margin-top: 18px; }
   .form-actions .button { width: 100%; }
