@@ -259,7 +259,7 @@ export function Contact() {
                   <input
                     type="text"
                     name="periodo"
-                    placeholder="segunda quinzena de julho de 2026"
+                    placeholder="segunda quinzena de julho"
                     value={form.period}
                     onChange={(event) => set('period', event.target.value)}
                   />
