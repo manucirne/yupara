@@ -159,9 +159,15 @@ jobs:
           distribution=$(aws cloudformation describe-stacks --stack-name "$FRONTEND_STACK_NAME" \
             --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
 
+          # JS e CSS tem o hash do conteudo no nome, entao podem ficar um ano em
+          # cache no navegador. O resto (index.html, icones) revalida sempre.
+          aws s3 sync frontend/dist/assets "s3://$bucket/assets" --delete \
+            --cache-control "public, max-age=31536000, immutable"
+
           # --exclude "media/*" e o que impede o --delete de apagar tudo que o
           # admin subiu: a midia vive no mesmo bucket e nunca esta em dist/.
-          aws s3 sync frontend/dist "s3://$bucket" --delete --exclude "media/*"
+          aws s3 sync frontend/dist "s3://$bucket" --delete --exclude "media/*" --exclude "assets/*" \
+            --cache-control "no-cache"
 
           # A midia semente do repositorio, sem --delete, para acrescentar sem
           # remover o que foi enviado pelo painel.

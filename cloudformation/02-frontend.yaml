@@ -145,6 +145,9 @@ Resources:
               OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
           - !Ref AWS::NoValue
         PriceClass: PriceClass_200
+        # HTTP/2 e 3 baixam varios arquivos numa conexao so; sem isto o
+        # CloudFront ficava no HTTP/1.1.
+        HttpVersion: http2and3
   DnsRecord:
     Type: AWS::Route53::RecordSet
     Properties:
