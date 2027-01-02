@@ -448,6 +448,12 @@
 .form-hint { color: #6c8271; font-size: 13px; line-height: 1.6; margin: 16px 0 0; }
 .form-hint .text-link { font-size: 13px; margin-top: 0; padding-bottom: 2px; }
 
+.form-trap { height: 1px; left: -9999px; overflow: hidden; position: absolute; width: 1px; }
+.trip-form { position: relative; }
+.trip-form .form-consent { align-items: flex-start; display: flex; gap: 12px; margin-top: 8px; }
+.trip-form .form-consent input { accent-color: var(--forest); flex: 0 0 auto; height: 20px; margin-top: 2px; width: 20px; }
+.trip-form .form-consent > span { color: #5e7068; font-size: 13px; letter-spacing: 0; line-height: 1.55; margin: 0; }
+
 .form-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
 .form-actions .button { border: 0; cursor: pointer; font-family: inherit; margin-top: 0; }
 .button-whatsapp { background: #1f7a4d; color: #fff; }

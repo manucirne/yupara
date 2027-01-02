@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import ALLOWED_ORIGINS, APP_ENV, CSRF_HEADER
 from app.db import table
-from app.routes import admin, auth, media, public
+from app.routes import admin, auth, media, public, requests
 from app.store import bootstrap
 
 logging.basicConfig(level=logging.INFO)
@@ -49,3 +49,5 @@ app.include_router(public.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(media.router)
+app.include_router(requests.public_router)
+app.include_router(requests.admin_router)

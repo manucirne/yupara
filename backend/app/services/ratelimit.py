@@ -60,3 +60,27 @@ def register_failure(table, scope: str, value: str) -> None:
 
 def clear(table, scope: str, value: str) -> None:
     repository.delete_item(table, ENTITY, _key(scope, value))
+
+
+def hit(table, scope: str, value: str, limit: int, window_seconds: int) -> bool:
+    """Counts one use in a fixed window. False when the caller is over `limit`.
+
+    Used by the public trip form: it doesn't need a lockout, only a ceiling
+    per address so a script can't fill the table.
+    """
+    key = _key(scope, value)
+    record = _load(table, key)
+    now = time.time()
+    first_at = float(record.get('first_at', now))
+    count = int(record.get('count', 0))
+    if now - first_at > window_seconds:
+        first_at, count = now, 0
+    if count >= limit:
+        return False
+    repository.put_item(
+        table,
+        ENTITY,
+        key,
+        {'count': count + 1, 'first_at': first_at, 'blocked_until': 0.0, 'expires_at': int(first_at + window_seconds)},
+    )
+    return True

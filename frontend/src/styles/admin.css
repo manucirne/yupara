@@ -269,3 +269,17 @@
   z-index: 20;
 }
 .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+
+/* --- Pedidos ------------------------------------------------------------ */
+
+.requests-filter { display: flex; gap: 6px; margin-bottom: 12px; }
+.requests-filter button { background: #fff; border: 1px solid var(--admin-line); border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; padding: 5px 12px; }
+.requests-filter button.is-active { background: #e8f0ec; border-color: #2f5b4f; color: #17352f; font-weight: 600; }
+.badge-novo { background: #f6dccb; color: #9a4a1f; }
+.badge-respondido { background: #e3ecd8; color: #3f6a2c; }
+.badge-fechado, .badge-cancelado { background: #ecefee; color: #6b7a75; }
+.request-facts { display: grid; gap: 6px 14px; grid-template-columns: max-content 1fr; margin: 0 0 14px; }
+.request-facts dt { color: #7d908a; font-size: 12px; padding-top: 2px; }
+.request-facts dd { margin: 0; overflow-wrap: anywhere; }
+.request-message { background: #f6f8f7; border-radius: 8px; margin: 0 0 16px; padding: 10px 12px; white-space: pre-wrap; }
+.request-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
