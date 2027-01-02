@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { requests } from '../../api';
 import { useContent, useSiteImage, useText } from '../content-context';
 import { useFavorites } from '../favorites';
 import { PageHero } from '../ui';
@@ -18,6 +19,9 @@ type FormState = {
   lodging: string;
   diet: string;
   message: string;
+  consent: boolean;
+  /** Campo-isca escondido: pessoas não veem, robôs preenchem. */
+  website: string;
 };
 
 const EMPTY_FORM: FormState = {
@@ -33,6 +37,8 @@ const EMPTY_FORM: FormState = {
   lodging: 'indiferente',
   diet: '',
   message: '',
+  consent: false,
+  website: '',
 };
 
 const LODGING_LABELS: Record<string, string> = {
@@ -114,6 +120,27 @@ export function Contact() {
     // rodou antes de chegarmos aqui.
     const channel = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
     const body = buildMessage();
+
+    // Guarda o pedido para a equipe ver no admin (aba Pedidos). Não espera a
+    // resposta: a mensagem pronta abre no mesmo clique.
+    requests.saveTripRequest({
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      channel: channel === 'whatsapp' && phoneDigits ? 'whatsapp' : 'email',
+      date_mode: form.dateMode,
+      arrival: form.dateMode === 'exatas' ? form.arrival : '',
+      departure: form.dateMode === 'exatas' ? form.departure : '',
+      period: form.dateMode === 'estimadas' ? form.period : '',
+      nights: Math.max(1, Number(form.nights) || 1),
+      people: Math.max(1, Number(form.people) || 1),
+      lodging: form.lodging as 'pousada' | 'casa' | 'indiferente',
+      tour_ids: chosen.map((tour) => tour.id),
+      diet: form.diet,
+      message: form.message,
+      consent: form.consent,
+      website: form.website,
+    });
 
     if (channel === 'whatsapp' && phoneDigits) {
       window.open(`https://wa.me/${phoneDigits}?text=${encodeURIComponent(body)}`, '_blank', 'noopener');
@@ -327,6 +354,33 @@ export function Contact() {
             </label>
           </fieldset>
 
+          {/* Campo-isca: fora da tela e fora da ordem do Tab. */}
+          <label className="form-trap" aria-hidden="true">
+            <span>Não preencha este campo</span>
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={form.website}
+              onChange={(event) => set('website', event.target.value)}
+            />
+          </label>
+
+          <label className="form-consent">
+            <input
+              type="checkbox"
+              name="consentimento"
+              required
+              checked={form.consent}
+              onChange={(event) => set('consent', event.target.checked)}
+            />
+            <span>
+              Autorizo a Yuparã a guardar estes dados para responder meu pedido. Eles são apagados em até 18 meses, ou
+              antes se eu pedir.
+            </span>
+          </label>
+
           <div className="form-actions">
             {phoneDigits && (
               <button type="submit" value="whatsapp" className="button button-whatsapp">
@@ -338,7 +392,8 @@ export function Contact() {
             </button>
           </div>
           <p className="form-hint">
-            Abrimos seu WhatsApp ou seu programa de e-mail com a mensagem já escrita. Você confere e envia.
+            Guardamos seu pedido e abrimos seu WhatsApp ou seu programa de e-mail com a mensagem já escrita. Você
+            confere e envia.
           </p>
         </form>
       </section>

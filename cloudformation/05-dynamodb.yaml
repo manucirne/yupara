@@ -10,6 +10,11 @@ Resources:
     Properties:
       TableName: yupara-content
       BillingMode: PAY_PER_REQUEST
+      # Apaga sozinho o que tem prazo: contadores de tentativa de login e os
+      # pedidos de viagem, ~18 meses depois (dado pessoal não fica para sempre).
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
       AttributeDefinitions:
         - AttributeName: pk
           AttributeType: S

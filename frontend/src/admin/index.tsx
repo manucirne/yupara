@@ -11,14 +11,16 @@ import {
   ImagesSection,
   LodgingsSection,
   PeopleSection,
+  RequestsSection,
   SettingsSection,
   TextsSection,
   ToursSection,
 } from './sections';
 
-type SectionId = 'passeios' | 'hospedagens' | 'pessoas' | 'galerias' | 'textos' | 'imagens' | 'marca' | 'conta';
+type SectionId = 'pedidos' | 'passeios' | 'hospedagens' | 'pessoas' | 'galerias' | 'textos' | 'imagens' | 'marca' | 'conta';
 
 const SECTIONS: { id: SectionId; label: string }[] = [
+  { id: 'pedidos', label: 'Pedidos' },
   { id: 'passeios', label: 'Passeios' },
   { id: 'hospedagens', label: 'Hospedagens' },
   { id: 'pessoas', label: 'Pessoas' },
@@ -166,6 +168,7 @@ function AdminApp({ user, onLogout }: { user: CurrentUser; onLogout: () => void 
             <SettingsSection settings={draft.site_settings} onChange={(site_settings) => patch({ site_settings })} />
           )}
           {section === 'conta' && <AccountSection email={user.email} />}
+          {section === 'pedidos' && <RequestsSection />}
         </div>
 
         <LivePreview content={draft} path={previewPath(section, selected, draft)} />
